@@ -1,0 +1,30 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+
+# Build outputs
+build/
+dist/
+bin/
+.buildozer/
+.buildozer_global/
+*.apk
+*.aab
+
+# PyInstaller
+*.spec.bak
+
+# IDE / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# EchoLink local data (never commit user data)
+echolink_data/
+*.log
+
+# Freebuff
+.freebuff/
