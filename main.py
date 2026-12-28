@@ -17,7 +17,12 @@ import sys
 
 def _configure_logging() -> None:
     """Write log messages to the console and to the user's EchoLink log folder."""
-    handlers = [logging.StreamHandler(sys.stdout)]
+    handlers = []
+    if sys.stdout is not None:
+        try:
+            handlers.append(logging.StreamHandler(sys.stdout))
+        except Exception:
+            pass
     try:
         from core.paths import log_dir
 
