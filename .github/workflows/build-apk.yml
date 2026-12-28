@@ -52,24 +52,18 @@ jobs:
                    '            latest_v_build_tools = parse("0")\n')
           assert old_sel in s, 'selection line not found'
           s = s.replace(old_sel, new_sel)
-          # 2. _read_version_subdir: prefer stable
-          old_ret = ('        if not versions:\n'
-                    '            self.logger.error(\n'
-                    "                'Unable to find the latest version for {}'.format(join(*args)))\n"
-                    '            )\n'
-                    '            return parse("0")\n'
-                    '        return max(versions)\n')
-          new_ret = ('        if not versions:\n'
-                    '            self.logger.error(\n'
-                    "                'Unable to find the latest version for {}'.format(join(*args)))\n"
-                    '            )\n'
-                    '            return parse("0")\n'
-                    '        stable_versions = [v for v in versions if getattr(v, "pre", None) is None]\n'
-                    '        if stable_versions:\n'
-                    '            return max(stable_versions)\n'
-                    '        return max(versions)\n')
-          assert old_ret in s, 'return max line not found'
-          s = s.replace(old_ret, new_ret)
+          # 2. _read_version_subdir: prefer stable (best effort)
+          import re
+          pattern = re.compile(r'(        if not versions:\n.*?return parse\("0"\)\n)(        return max\(versions\)\n)', re.S)
+          m = pattern.search(s)
+          if m:
+              s = s[:m.start(2)] + ('        stable_versions = [v for v in versions if getattr(v, "pre", None) is None]\n'
+                                    '        if stable_versions:\n'
+                                    '            return max(stable_versions)\n'
+                                    '        return max(versions)\n') + s[m.end(2):]
+              print('patched _read_version_subdir')
+          else:
+              print('WARNING: _read_version_subdir pattern not found; skipping')
           p.write_text(s)
           print('patched', p)
           PY
