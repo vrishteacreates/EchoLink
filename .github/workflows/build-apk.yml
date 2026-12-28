@@ -33,6 +33,47 @@ jobs:
           python -m pip install --upgrade pip
           pip install buildozer cython==0.29.36
 
+      - name: Patch Buildozer (prefer stable build-tools)
+        run: |
+          python - <<'PY'
+          import re
+          from pathlib import Path
+          p = Path(__import__('buildozer').__file__).resolve().parent / 'targets' / 'android.py'
+          s = p.read_text()
+          # 1. selection in _install_android_packages
+          old_sel = '        latest_v_build_tools = sorted(available_v_build_tools)[-1]\n'
+          new_sel = ('        stable_v_build_tools = [v for v in available_v_build_tools '
+                   'if getattr(v, "pre", None) is None]\n'
+                   '        if stable_v_build_tools:\n'
+                   '            latest_v_build_tools = max(stable_v_build_tools)\n'
+                   '        elif available_v_build_tools:\n'
+                   '            latest_v_build_tools = max(available_v_build_tools)\n'
+                   '        else:\n'
+                   '            latest_v_build_tools = parse("0")\n')
+          assert old_sel in s, 'selection line not found'
+          s = s.replace(old_sel, new_sel)
+          # 2. _read_version_subdir: prefer stable
+          old_ret = ('        if not versions:\n'
+                    '            self.logger.error(\n'
+                    "                'Unable to find the latest version for {}'.format(join(*args)))\n"
+                    '            )\n'
+                    '            return parse("0")\n'
+                    '        return max(versions)\n')
+          new_ret = ('        if not versions:\n'
+                    '            self.logger.error(\n'
+                    "                'Unable to find the latest version for {}'.format(join(*args)))\n"
+                    '            )\n'
+                    '            return parse("0")\n'
+                    '        stable_versions = [v for v in versions if getattr(v, "pre", None) is None]\n'
+                    '        if stable_versions:\n'
+                    '            return max(stable_versions)\n'
+                    '        return max(versions)\n')
+          assert old_ret in s, 'return max line not found'
+          s = s.replace(old_ret, new_ret)
+          p.write_text(s)
+          print('patched', p)
+          PY
+
       - name: Build APK
         run: |
           export JAVA_HOME=/usr/lib/jvm/temurin-17-jdk-amd64

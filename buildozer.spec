@@ -37,3 +37,4 @@ android.presplash_color = #03050B
 
 p4a.bootstrap = sdl2
 android.logcat_filters = *:S python:D
+android.accept_sdk_license = True
