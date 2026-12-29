@@ -30,19 +30,80 @@ go to `%APPDATA%\EchoLink`.
 
 ### Android APK
 
-`buildozer.spec` is ready. Buildozer only runs on Linux, so the APK is built
-on GitHub's servers with the workflow `.github/workflows/build-apk.yml`:
+A prebuilt debug APK is in
+`dist/echolink-1.0-arm64-v8a_armeabi-v7a-debug.apk` (about 57 MB, built by
+GitHub Actions run #8 from `buildozer.spec`; it is also attached to that run's
+**echolink-apk** artifact on GitHub for 30 days). It contains both `arm64-v8a`
+and `armeabi-v7a` libraries.
+
+`buildozer.spec` is ready and the APK build now works. Buildozer only runs on
+Linux, so the APK is built on GitHub's servers with the workflow
+`.github/workflows/build-apk.yml`:
 
 1. Push the project to a GitHub repository (branch `main` or `master`).
 2. Open the repository on GitHub, click **Actions**, then **Build Android APK**.
-3. Click **Run workflow** and wait for the green check (about 20-40 minutes).
+3. Click **Run workflow** and wait for the green check (about 28 minutes).
 4. Open the finished run and download the **echolink-apk** artifact (a ZIP).
 5. Unzip it and copy `echolink-1.0-*.apk` to the phone.
 
-The first build downloads the Android SDK/NDK (Internet is needed for the build
-only). The Android code paths have not been run on a real phone yet.
+The build downloads the Android SDK/NDK (Internet is needed for the build
+only; the app itself runs offline). The build uses `p4a.branch = develop`
+(pinned to commit `94e0daf`, API 36, NDK 29) because p4a master currently
+fails with pip 26.3 (`ImportError: capture_logging`).
+
+The APK was built and its contents were checked (app modules, fonts, native
+libraries for both architectures), but the Android code paths (microphone,
+playback, camera, torch, permissions) have **not been run on a real phone
+yet** — see the two-device test below.
 
 To build locally in WSL2/Ubuntu instead: `bash scripts/build_apk.sh`.
+
+## Two-device test: phone and laptop
+
+The phone needs an APK (the `.exe` is Windows-only). Install
+`dist/echolink-1.0-arm64-v8a_armeabi-v7a-debug.apk` on the Android phone:
+
+1. Copy the APK to the phone (USB, file transfer or download from the GitHub
+   Actions artifact). Allow "install unknown apps" for the file manager when
+   Android asks, then open the APK and install EchoLink.
+2. Start the app on the phone and grant **Microphone** and **Camera** when
+   asked (camera is used by Light mode and the flashlight). If a permission
+   was denied: Android Settings > Apps > EchoLink > Permissions.
+3. Start the laptop app with `dist\EchoLink\EchoLink.exe` (or
+   `python main.py`). The laptop does not need Python for the EXE.
+4. On both devices check **Settings**: **Send speed (bit rate)** = `Slow — 150`
+   (or `Normal — 300`; 600 is best-effort only), speaker volume around 55 %,
+   phone media volume around 60–70 %, phone silent mode off. Keep the room
+   quiet and put the devices 10–30 cm apart.
+
+**Laptop → phone (sound):**
+1. On the phone tap **Receive via Sound** (Dashboard) or **Receive Message**
+   (Sound Mode). It should say listening and the microphone level meter moves.
+2. On the laptop type a short message (e.g. `hello phone`) and tap
+   **Send via Sound**. The laptop plays an FSK chirp for a few seconds.
+3. Wait for the phone to show **Message received via sound** / the new
+   message in History. The phone keeps listening; tap **Stop Listening** (or
+   **Stop**) before the next turn if you want a clean turn-taking check.
+
+**Phone → laptop (sound):**
+1. On the laptop tap **Receive via Sound** (Dashboard) or **Receive Message**
+   (Sound Mode), then on the phone type a message and tap **Send via Sound**.
+2. Hold the phone speaker near the laptop microphone (built-in microphone
+   array) and wait for the laptop to show the received message. Tap **Stop**
+   on the laptop when done.
+
+**If sound fails:** try `Slow — 150`, raise/lower both media volumes slightly,
+move the devices closer, or use the other direction. As a fallback, open
+**Light Mode** on both devices: on the receiver tap **Start Camera** (grant
+camera permission), and on the sender choose **Screen Flash** (or
+**Flashlight** on the phone), aim the sender's screen/LED at the receiver's
+camera in a dim room, keep it inside the cyan frame / steady, and tap
+**Send Message**. Light messages are limited to 160 bytes and take a few
+seconds to about 2 minutes depending on cell size.
+
+These steps are the intended test procedure; Android sound, camera, torch and
+permission paths still need to be validated on the real phone. Record what
+works and where it fails.
 
 - Settings and the message history are stored in `%APPDATA%\EchoLink`
   (`settings.json`, `history.db`, `logs/echolink.log`). Set the environment
@@ -110,9 +171,9 @@ work.
   The app accepts its own sound as a received message in that case.
 - CRC repair fixes at most 2 weak bits per frame.
 - Light messages are limited to 160 bytes (about 2 minutes at 80 ms per cell).
-- Android code paths (microphone, playback, camera, torch, permissions) are
-  written but have not been run on a physical phone yet. No APK is built
-  (Buildozer needs Linux/WSL; it is not installed on the build laptop).
+- The Android debug APK is built (`dist/echolink-1.0-arm64-v8a_armeabi-v7a-debug.apk`),
+  but Android code paths (microphone, playback, camera, torch, permissions)
+  have not been run on a physical phone yet; on-device validation is pending.
 - The Windows EXE builds and starts (`Start application main loop` in the
   log), but sending/receiving from the EXE was not run. Its first start took
   about 25 s on the build laptop; later starts were not measured.

@@ -1,6 +1,6 @@
 # EchoLink – Project Status
 
-Last updated: 2026-12-28
+Last updated: 2026-12-29
 
 ## 1. Project overview
 
@@ -145,22 +145,36 @@ tests/                  pytest unit and simulated-channel tests
 - **Dedicated Send Message and Receive Message pages**: send/receive controls
   exist inside Dashboard, Sound Mode and Light Mode, not as separate pages.
 - **About Application page**: only a card at the bottom of Settings.
-- **Android APK packaging**: `buildozer.spec` and `scripts/build_apk.sh` are
-  added. No APK has been built yet. A GitHub Actions workflow
-  (`.github/workflows/build-apk.yml`) now builds the APK on GitHub's Linux
-  servers, so no WSL is needed. The Android code paths have not been run on
-  a real phone yet.
+- **Android APK packaging**: DONE (2026-12-29). GitHub Actions run #8
+  (`52473270632`) succeeded and produced
+  `echolink-1.0-arm64-v8a_armeabi-v7a-debug.apk` (about 57 MB, artifact
+  `echolink-apk`; a copy is in `dist/`, which is gitignored). Built with
+  `buildozer.spec`: `p4a.branch = develop` pinned to commit
+  `94e0dafad0c5e76a7f2ce4afd2630e41f3cb8ef9`, Android API 36, NDK 29,
+  architectures arm64-v8a + armeabi-v7a, requirements
+  `python3,kivy,numpy`, permissions RECORD_AUDIO + CAMERA. The package
+  contents were checked (compiled app modules in `assets/private.tar`, fonts,
+  icon, native SDL/Python libraries for both ABIs); it has not been installed
+  or run on a physical phone yet, so all Android runtime code paths still
+  need on-device validation. The earlier 7 build failures were Buildozer/p4a
+  environment issues; the final blocker was p4a master's pip 26.3
+  `capture_logging` ImportError, fixed by using p4a develop (see
+  https://github.com/kivy/python-for-android/issues/3411).
 - **Windows EXE packaging**: DONE (2026-12-28). `echolink.spec`,
   `scripts/make_icon.py` (draws `assets/icon.png` and `icon.ico`),
   `scripts/build_exe.ps1`. Built with PyInstaller 6.22.3 into
   `dist/EchoLink/EchoLink.exe` (one-folder build, 293 MB, cv2 126 MB and
   scipy 68 MB are the largest parts). Start check: the EXE started, Kivy
   loaded fonts and GL, and the log shows `Start application main loop`
-  with no traceback (first start about 25 s). Sending / receiving from the
-  EXE and a second copy on another Windows PC were not tested.
+  with no traceback (first start about 25 s). A crash on launch from the
+  Desktop shortcut (`maximum recursion depth exceeded` caused by
+  `logging.StreamHandler(sys.stdout)` when `sys.stdout` is `None`) was
+  found and fixed in `main.py`. Sending / receiving from the EXE and a
+  second copy on another Windows PC were not tested.
 - **Real hardware verification**: webcam capture test passes on this laptop.
-  Speaker -> microphone loopback tests are flaky on this laptop (see
-  section 5); no phone <-> laptop test yet.
+  Speaker -> microphone loopback tests are flaky on this laptop before the
+  tapered-window and receiver fixes; after those fixes 9/9 real loopback
+  trials decoded (see section 5). No phone <-> laptop test yet.
 - **UI tests**: none in `tests/`; only an ad-hoc startup/navigation smoke
   script was used (not saved in the project).
 
@@ -308,6 +322,20 @@ cases; after those fixes the real loopback decoded 9 of 9 trials (see "Bugs
 found by real user tests" above).  The `ECHOLINK_HARDWARE_TESTS=1` pytest
 file has not been re-run since the fixes.
 
+### Android APK build (GitHub Actions, 2026-12-29)
+- Workflow run #8 (`52473270632`, commit `27d3cbc`) succeeded after 7 failed
+  runs; steps through `Upload APK` all succeeded.
+- Built with `buildozer android debug`, produced
+  `echolink-1.0-arm64-v8a_armeabi-v7a-debug.apk` (57,262,437 bytes; artifact
+  zip 57,097,297 bytes, artifact id `18124539791`, expires 2027-01-28).
+- Local copy: `dist/echolink-1.0-arm64-v8a_armeabi-v7a-debug.apk`.
+- Zip inspection: AndroidManifest.xml and 3 DEX files present; both ABIs have
+  `libpython3.14.so`, SDL2 and support libraries; `assets/private.tar`
+  contains `main.pyc`, all `core/*.pyc`, all `ui/*.pyc`, fonts and icon.
+- APK was NOT installed, signed check was not run, and no Android runtime
+  path (microphone, playback, camera, torch, permissions) was executed.
+  Building succeeded; on-device validation is still required.
+
 ### Not tested
 - Visual look of the window was not reviewed by eye (no screenshots).
 - Real sound Send/Receive from two separate apps/devices at the same time
@@ -316,7 +344,9 @@ file has not been re-run since the fixes.
   volume, app volume 0.55; earlier runs at 60 % system volume had more `crc`
   and `no_signal` failures with the old decoder).
 - Real camera light reception, screen-flash reception, Android torch.
-- Android device or APK.
+- Installing the APK on a physical phone and running any Android path
+  (microphone, playback, camera, torch, permissions, phone <-> laptop link).
+- The Windows EXE sending/receiving in a two-device test.
 
 ## 6. Remaining tasks
 
@@ -325,14 +355,16 @@ file has not been re-run since the fixes.
 2. Re-run `ECHOLINK_HARDWARE_TESTS=1 python -m pytest tests/test_hardware_loopback.py`
    (with user permission) to confirm the 150/300/fallback tests with the
    tapered window; try phone speaker -> laptop microphone.
-3. Build the Android APK on GitHub: push the project, run the
-   `Build Android APK` workflow in the Actions tab, download the
-   `echolink-apk` artifact, copy `echolink-1.0-*.apk` to the phone, then
-   test phone <-> laptop. (Or build locally in WSL2/Ubuntu with
-   `bash scripts/build_apk.sh`.)
+3. Install `dist/echolink-1.0-arm64-v8a_armeabi-v7a-debug.apk` on the Android
+   phone (allow unknown apps), grant Microphone and Camera, then run the
+   phone <-> laptop test in `README.md` ("Two-device test: phone and laptop").
+   Record results honestly and fix any Android runtime issues found.
 
 ## 7. Next recommended development step
 
-User retest of the same-laptop loopback with the new code, then re-run the
-hardware loopback pytest file. After that: Android packaging with Buildozer
-and on-device testing.
+On-device validation of the APK: install it, test permissions, sound
+send/receive in both directions (phone speaker -> laptop mic and laptop
+speaker -> phone mic), then Light mode (screen flash and torch -> camera).
+Update this file with what actually works on the phone. The same-laptop
+hardware loopback pytest file should also be re-run with the new decoder
+fixes at some point.
