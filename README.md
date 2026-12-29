@@ -30,11 +30,11 @@ go to `%APPDATA%\EchoLink`.
 
 ### Android APK
 
-A prebuilt debug APK is in
-`dist/echolink-1.0-arm64-v8a_armeabi-v7a-debug.apk` (about 57 MB, built by
-GitHub Actions run #8 from `buildozer.spec`; it is also attached to that run's
-**echolink-apk** artifact on GitHub for 30 days). It contains both `arm64-v8a`
-and `armeabi-v7a` libraries.
+A prebuilt debug APK (`echolink-1.0-arm64-v8a_armeabi-v7a-debug.apk`, about
+57 MB) is attached to GitHub Actions run #8's **echolink-apk** artifact on
+GitHub for 30 days. Keep a local copy of the downloaded APK; it is a build
+artifact and is ignored by git (not committed to the repository). It contains
+both `arm64-v8a` and `armeabi-v7a` libraries.
 
 `buildozer.spec` is ready and the APK build now works. Buildozer only runs on
 Linux, so the APK is built on GitHub's servers with the workflow
@@ -52,9 +52,10 @@ only; the app itself runs offline). The build uses `p4a.branch = develop`
 fails with pip 26.3 (`ImportError: capture_logging`).
 
 The APK was built and its contents were checked (app modules, fonts, native
-libraries for both architectures), but the Android code paths (microphone,
-playback, camera, torch, permissions) have **not been run on a real phone
-yet** — see the two-device test below.
+libraries for both architectures). On 2026-12-29 the user installed it on a
+real Android phone and confirmed the phone ↔ laptop test works. The Light Mode
+camera/torch paths should still be checked on the device if they have not been
+used yet — see the two-device test below.
 
 To build locally in WSL2/Ubuntu instead: `bash scripts/build_apk.sh`.
 
@@ -101,9 +102,9 @@ camera in a dim room, keep it inside the cyan frame / steady, and tap
 **Send Message**. Light messages are limited to 160 bytes and take a few
 seconds to about 2 minutes depending on cell size.
 
-These steps are the intended test procedure; Android sound, camera, torch and
-permission paths still need to be validated on the real phone. Record what
-works and where it fails.
+Status (2026-12-29): the user installed the APK on a real phone and confirmed
+the phone ↔ laptop test works. If Light Mode (screen flash / flashlight →
+camera) has not been exercised yet, verify that separately on the phone.
 
 - Settings and the message history are stored in `%APPDATA%\EchoLink`
   (`settings.json`, `history.db`, `logs/echolink.log`). Set the environment
@@ -171,9 +172,9 @@ work.
   The app accepts its own sound as a received message in that case.
 - CRC repair fixes at most 2 weak bits per frame.
 - Light messages are limited to 160 bytes (about 2 minutes at 80 ms per cell).
-- The Android debug APK is built (`dist/echolink-1.0-arm64-v8a_armeabi-v7a-debug.apk`),
-  but Android code paths (microphone, playback, camera, torch, permissions)
-  have not been run on a physical phone yet; on-device validation is pending.
+- The Android debug APK is built and the user confirmed the phone ↔ laptop
+  test works on a real phone (2026-12-29). Light Mode camera/torch reception
+  should still be verified on the phone if not already tested.
 - The Windows EXE builds and starts (`Start application main loop` in the
   log), but sending/receiving from the EXE was not run. Its first start took
   about 25 s on the build laptop; later starts were not measured.
