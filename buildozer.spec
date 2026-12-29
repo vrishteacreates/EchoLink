@@ -23,12 +23,19 @@ requirements = python3,kivy,numpy
 orientation = portrait
 fullscreen = 0
 
+# p4a master (v2026.05.09) currently fails with pip 26.3 when installing
+# pure-Python modules (ImportError: capture_logging). The fix is on develop.
+# See https://github.com/kivy/python-for-android/issues/3411
+p4a.branch = develop
+p4a.commit = 94e0dafad0c5e76a7f2ce4afd2630e41f3cb8ef9
+
 # Runtime permissions used by the app (microphone, camera; the torch uses
 # the camera permission).
 android.permissions = RECORD_AUDIO,CAMERA
-android.api = 34
+android.api = 36
 android.minapi = 24
 android.ndk_api = 24
+android.ndk = 29
 android.archs = arm64-v8a, armeabi-v7a
 android.allow_backup = True
 android.wakelock = False
