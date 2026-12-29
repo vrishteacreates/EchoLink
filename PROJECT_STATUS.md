@@ -377,12 +377,13 @@ file has not been re-run since the fixes.
 3. Re-run `ECHOLINK_HARDWARE_TESTS=1 python -m pytest tests/test_hardware_loopback.py`
    (with user permission) to confirm the 150/300/fallback tests with the
    tapered window.
-4. Optional: create a GitHub Release with the APK attached for a permanent,
-   login-free download link (the Actions artifact expires after 30 days).
+4. GitHub Release with the APK attached: DONE (2026-12-29) — tag `v1.0.0`,
+   asset `EchoLink-1.0-android-debug.apk`, permanent link:
+   https://github.com/vrishteacreates/EchoLink/releases/download/v1.0.0/EchoLink-1.0-android-debug.apk
 
 ## 7. Next recommended development step
 
 Verify the remaining hardware paths: Android Light Mode (camera + screen
 flash + torch) and the Windows EXE in a two-device test. Re-run the hardware
-loopback pytest file at some point. Consider attaching the APK to a GitHub
-Release so it does not expire with the Actions artifact.
+loopback pytest file at some point. The APK is attached to GitHub Release
+`v1.0.0` for a permanent download link.

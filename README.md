@@ -30,11 +30,13 @@ go to `%APPDATA%\EchoLink`.
 
 ### Android APK
 
-A prebuilt debug APK (`echolink-1.0-arm64-v8a_armeabi-v7a-debug.apk`, about
-57 MB) is attached to GitHub Actions run #8's **echolink-apk** artifact on
-GitHub for 30 days. Keep a local copy of the downloaded APK; it is a build
-artifact and is ignored by git (not committed to the repository). It contains
-both `arm64-v8a` and `armeabi-v7a` libraries.
+A prebuilt debug APK (`EchoLink-1.0-android-debug.apk`, about 57 MB) is
+available permanently from GitHub Releases:
+https://github.com/vrishteacreates/EchoLink/releases/download/v1.0.0/EchoLink-1.0-android-debug.apk
+(also attached to GitHub Actions run #8's **echolink-apk** artifact for 30
+days). Keep a local copy of the downloaded APK; it is a build artifact and is
+ignored by git (not committed to the repository). It contains both
+`arm64-v8a` and `armeabi-v7a` libraries.
 
 `buildozer.spec` is ready and the APK build now works. Buildozer only runs on
 Linux, so the APK is built on GitHub's servers with the workflow
